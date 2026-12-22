@@ -1,0 +1,38 @@
+# Personal driving data (GPS, heart rate) and generated track references
+/data/*
+!/data/tracks/
+/data/tracks/references/
+
+# Secrets and machine-specific settings
+.env
+local.properties
+/chrome_profile/
+/tools/find_watch_port.py
+/tools/reconnect_watch.ps1
+
+# Screenshots of real sessions and third-party imagery
+/outputs/
+/web/outputs/
+/scratch_tile.jpg
+/track_area_annotated.png
+/web_kaohsiung_*.png
+
+# Course handout, submission archive and local agent configuration
+*.docx
+/個人作業_*.zip
+/.agents/
+/.claude/
+/AGENTS.md
+/GEMINI.md
+
+# Build output and caches
+.venv/
+__pycache__/
+.pytest_cache/
+node_modules/
+dist/
+build/
+.gradle/
+.kotlin/
+.idea/
+*.apk

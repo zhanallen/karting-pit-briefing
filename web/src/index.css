@@ -1,0 +1,105 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-[#0b0f19] text-slate-100 font-sans antialiased overflow-x-hidden;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Custom scrollbars for telemetry workspace */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0f1423;
+}
+::-webkit-scrollbar-thumb {
+  background: #232c42;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #374366;
+}
+
+/* Z-index Layer Scale — Single Source of Truth */
+:root {
+  --z-base: 0;
+  --z-raised: 10;
+  --z-sticky: 30;
+  --z-header: 40;
+  --z-dropdown: 50;
+  --z-fullscreen: 60;
+  --z-backdrop: 70;
+  --z-modal: 80;
+  --z-tooltip: 90;
+  --z-toast: 100;
+
+  /* iOS & iPad Safe Area Insets Support */
+  --sat: env(safe-area-inset-top, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+}
+
+.safe-area-header {
+  padding-top: max(0.625rem, calc(0.375rem + env(safe-area-inset-top, 0px)));
+  padding-left: max(0.75rem, calc(0.5rem + env(safe-area-inset-left, 0px)));
+  padding-right: max(0.75rem, calc(0.5rem + env(safe-area-inset-right, 0px)));
+}
+
+.safe-area-bottom {
+  padding-bottom: max(0.75rem, calc(0.5rem + env(safe-area-inset-bottom, 0px)));
+}
+
+.safe-area-modal {
+  padding-top: max(1rem, calc(0.75rem + env(safe-area-inset-top, 0px)));
+  padding-bottom: max(1rem, calc(0.75rem + env(safe-area-inset-bottom, 0px)));
+  padding-left: max(0.75rem, calc(0.5rem + env(safe-area-inset-left, 0px)));
+  padding-right: max(0.75rem, calc(0.5rem + env(safe-area-inset-right, 0px)));
+}
+
+.safe-area-fullscreen {
+  padding-top: max(0.5rem, env(safe-area-inset-top, 0px));
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+  padding-left: max(0.5rem, env(safe-area-inset-left, 0px));
+  padding-right: max(0.5rem, env(safe-area-inset-right, 0px));
+}
+
+/* Leaflet Dark Theme Overrides */
+.leaflet-container {
+  background-color: #0b0f19 !important;
+  font-family: inherit;
+  outline: none;
+}
+.leaflet-control-zoom a {
+  background-color: #0f172a !important;
+  color: #94a3b8 !important;
+  border-color: #334155 !important;
+}
+.leaflet-control-zoom a:hover {
+  background-color: #1e293b !important;
+  color: #38bdf8 !important;
+}
+.leaflet-control-attribution {
+  background: rgba(15, 23, 42, 0.7) !important;
+  backdrop-filter: blur(4px);
+  color: #64748b !important;
+  font-size: 8px !important;
+  border-top-left-radius: 4px;
+}
+.leaflet-control-attribution a {
+  color: #38bdf8 !important;
+}
+
+/* OpenStreetMap High-Contrast Dark Filter (No API Key, Zero Watermark) */
+.osm-dark-tiles .leaflet-tile {
+  filter: invert(100%) hue-rotate(180deg) brightness(85%) contrast(90%);
+}
+
+
+

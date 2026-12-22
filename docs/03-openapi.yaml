@@ -1,0 +1,441 @@
+openapi: 3.1.0
+info:
+  title: 卡丁車中場簡報 API
+  version: 1.0.0
+  summary: 上傳一節遙測紀錄，取得「下一節先改哪個彎」。
+  description: |
+    Design Only：本契約為設計文件，尚未依此實作。
+
+    - 需求與業務規則（FR／BR）：01-requirements.md
+    - API 設計理由：02-api-design.md
+    - 範例皆為模擬資料。
+servers:
+  - url: http://localhost:8090/api/v1
+    description: 本機（規劃中）
+tags:
+  - name: sessions
+    description: 一節（stint）駕駛紀錄
+  - name: briefing
+    description: 由一節紀錄計算出的中場簡報
+paths:
+  /sessions:
+    post:
+      tags: [sessions]
+      operationId: createSession
+      summary: 上傳一節原始遙測檔並建立紀錄（FR-01）
+      description: |
+        檢查順序：檔案可解壓且為 JSON（否則 400）→ 內容符合 TelemetryFile（否則 422）
+        → session_id 未重複（否則 409）→ 切圈、分段並儲存（201）。
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  contentMediaType: application/gzip
+                  description: gzip 壓縮的 JSON；解壓後的內容必須符合 components/schemas/TelemetryFile。
+      responses:
+        '201':
+          description: 紀錄已建立
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionSummary'
+              example:
+                session_id: stint_demo_001
+                track_id: demo_track
+                started_at: '2026-01-10T06:30:00Z'
+                total_lap_count: 7
+                usable_lap_count: 4
+                best_lap_time_s: 42.8
+        '400':
+          description: 缺少檔案、gzip 損壞或內容不是 JSON
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_FILE
+                message: 檔案不完整或無法解壓縮，請重新傳送。
+        '409':
+          description: 相同 session_id 的紀錄已存在，不覆寫（BR-07）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: SESSION_ALREADY_EXISTS
+                message: 這一節已經上傳過了。
+        '422':
+          description: 檔案可解析，但內容不符合 TelemetryFile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_TELEMETRY
+                message: telemetry 至少需要一筆資料。
+    get:
+      tags: [sessions]
+      operationId: listSessions
+      summary: 列出紀錄，最新的在最前面（FR-02）
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: 紀錄清單；沒有紀錄時 items 為空陣列
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionList'
+              example:
+                items:
+                  - session_id: stint_demo_001
+                    track_id: demo_track
+                    started_at: '2026-01-10T06:30:00Z'
+                    total_lap_count: 7
+                    usable_lap_count: 4
+                    best_lap_time_s: 42.8
+        '422':
+          $ref: '#/components/responses/InvalidParameter'
+  /sessions/{session_id}/briefing:
+    get:
+      tags: [briefing]
+      operationId: getSessionBriefing
+      summary: 取得一節的中場簡報（FR-03、FR-04）
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+      responses:
+        '200':
+          description: 中場簡報；可用圈少於 3 圈時 confidence 為 low
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Briefing'
+              examples:
+                normal:
+                  summary: 4 圈可用
+                  value:
+                    session_id: stint_demo_001
+                    track_id: demo_track
+                    confidence: normal
+                    usable_lap_count: 4
+                    best_lap_number: 3
+                    best_lap_time_s: 42.8
+                    theoretical_best_s: 42.3
+                    gap_to_theoretical_s: 0.5
+                    focus_corners:
+                      - rank: 1
+                        corner_id: T3
+                        direction: right
+                        median_loss_s: 0.45
+                        typical_time_s: 9.05
+                        best_time_s: 8.6
+                        best_lap_number: 4
+                        target:
+                          brake_point_m: 174
+                          min_speed_kmh: 36.7
+                          exit_speed_kmh: 48.5
+                      - rank: 2
+                        corner_id: T2
+                        direction: left
+                        median_loss_s: 0.35
+                        typical_time_s: 12.75
+                        best_time_s: 12.4
+                        best_lap_number: 3
+                        target:
+                          brake_point_m: 114
+                          min_speed_kmh: 32.6
+                          exit_speed_kmh: 43.3
+                      - rank: 3
+                        corner_id: T4
+                        direction: left
+                        median_loss_s: 0.15
+                        typical_time_s: 11.35
+                        best_time_s: 11.2
+                        best_lap_number: 5
+                        target:
+                          brake_point_m: 302
+                          min_speed_kmh: 46.1
+                          exit_speed_kmh: 48.9
+                    excluded_laps:
+                      - lap_number: 0
+                        reason: OUT_LAP
+                      - lap_number: 1
+                        reason: TOO_SLOW
+                      - lap_number: 6
+                        reason: IN_LAP
+                low_confidence:
+                  summary: 只有 1 圈可用，照給但標記低可信度
+                  value:
+                    session_id: stint_demo_002
+                    track_id: demo_track
+                    confidence: low
+                    usable_lap_count: 1
+                    best_lap_number: 1
+                    best_lap_time_s: 43.6
+                    theoretical_best_s: 43.6
+                    gap_to_theoretical_s: 0
+                    focus_corners: []
+                    excluded_laps:
+                      - lap_number: 0
+                        reason: OUT_LAP
+                      - lap_number: 2
+                        reason: IN_LAP
+        '404':
+          description: 找不到這一節
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: SESSION_NOT_FOUND
+                message: 找不到這一節紀錄。
+        '409':
+          description: 紀錄存在，但沒有任何可用圈，無法計算簡報（BR-05、BR-08）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: BRIEFING_UNAVAILABLE
+                message: 這一節沒有可用圈，或不在已知賽道上。
+        '422':
+          $ref: '#/components/responses/InvalidParameter'
+components:
+  parameters:
+    SessionId:
+      name: session_id
+      in: path
+      required: true
+      description: 一節紀錄的識別碼
+      schema:
+        $ref: '#/components/schemas/SessionId'
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: 最多回傳幾筆
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 10
+  responses:
+    InvalidParameter:
+      description: Path 或 Query 參數格式錯誤
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: INVALID_PARAMETER
+            message: 參數格式錯誤。
+  schemas:
+    SessionId:
+      type: string
+      pattern: '^[A-Za-z0-9_-]{1,64}$'
+      description: 由手錶在開始記錄時產生
+    TrackId:
+      type: [string, 'null']
+      description: 自動辨識出的賽道；不在已知賽道上時為 null（BR-08）
+    CornerId:
+      type: string
+      pattern: '^T[1-9][0-9]*$'
+      description: 彎道編號，依行駛順序為 T1、T2…
+    TelemetryFile:
+      type: object
+      description: 上傳檔解壓縮後的 JSON 內容
+      required: [session_id, telemetry]
+      properties:
+        session_id:
+          $ref: '#/components/schemas/SessionId'
+        telemetry:
+          type: array
+          minItems: 1
+          description: 依 ts 由小到大排列
+          items:
+            $ref: '#/components/schemas/TelemetryPoint'
+    TelemetryPoint:
+      type: object
+      description: |
+        一個取樣點。GPS 頻率低於其他感測器，所以 lat、lon、speed_mps 可以省略。
+        手錶檔中的其他欄位（例如心率）一律忽略，不儲存為欄位，也不回傳（BR-09）。
+      required: [ts]
+      properties:
+        ts:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Unix 時間（毫秒）
+        lat:
+          type: number
+          format: double
+          minimum: -90
+          maximum: 90
+        lon:
+          type: number
+          format: double
+          minimum: -180
+          maximum: 180
+        speed_mps:
+          type: number
+          minimum: 0
+          description: 速度（公尺／秒）
+    SessionSummary:
+      type: object
+      required: [session_id, track_id, started_at, total_lap_count, usable_lap_count, best_lap_time_s]
+      properties:
+        session_id:
+          $ref: '#/components/schemas/SessionId'
+        track_id:
+          $ref: '#/components/schemas/TrackId'
+        started_at:
+          type: string
+          format: date-time
+          description: 第一個取樣點的時間（UTC）
+        total_lap_count:
+          type: integer
+          minimum: 0
+          description: 全部圈數，含出場圈與進站圈
+        usable_lap_count:
+          type: integer
+          minimum: 0
+          description: 可用圈數（BR-02）；為 0 時無法取得簡報
+        best_lap_time_s:
+          type: [number, 'null']
+          exclusiveMinimum: 0
+          description: 可用圈中的最快圈時（秒）；沒有可用圈時為 null
+    SessionList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SessionSummary'
+    Briefing:
+      type: object
+      required:
+        - session_id
+        - track_id
+        - confidence
+        - usable_lap_count
+        - best_lap_number
+        - best_lap_time_s
+        - theoretical_best_s
+        - gap_to_theoretical_s
+        - focus_corners
+        - excluded_laps
+      properties:
+        session_id:
+          $ref: '#/components/schemas/SessionId'
+        track_id:
+          type: string
+        confidence:
+          type: string
+          enum: [normal, low]
+          description: 可用圈 3 圈以上為 normal，1–2 圈為 low（BR-05）
+        usable_lap_count:
+          type: integer
+          minimum: 1
+        best_lap_number:
+          type: integer
+          minimum: 1
+        best_lap_time_s:
+          type: number
+          exclusiveMinimum: 0
+        theoretical_best_s:
+          type: number
+          exclusiveMinimum: 0
+          description: 各彎最佳分段時間的總和（BR-06）
+        gap_to_theoretical_s:
+          type: number
+          minimum: 0
+          description: best_lap_time_s − theoretical_best_s
+        focus_corners:
+          type: array
+          maxItems: 3
+          description: 下一節優先改善的彎，依 median_loss_s 由大到小；可能為空（BR-04）
+          items:
+            $ref: '#/components/schemas/FocusCorner'
+        excluded_laps:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExcludedLap'
+    FocusCorner:
+      type: object
+      required: [rank, corner_id, direction, median_loss_s, typical_time_s, best_time_s, best_lap_number, target]
+      properties:
+        rank:
+          type: integer
+          minimum: 1
+          maximum: 3
+        corner_id:
+          $ref: '#/components/schemas/CornerId'
+        direction:
+          type: string
+          enum: [left, right]
+        median_loss_s:
+          type: number
+          minimum: 0.03
+          description: 平常每圈在這個彎比自己的最佳分段慢幾秒（BR-03）
+        typical_time_s:
+          type: number
+          exclusiveMinimum: 0
+          description: 可用圈在此彎的分段時間中位數
+        best_time_s:
+          type: number
+          exclusiveMinimum: 0
+        best_lap_number:
+          type: integer
+          minimum: 1
+          description: 最佳分段出現在第幾圈；不一定是最快圈
+        target:
+          $ref: '#/components/schemas/CornerTarget'
+    CornerTarget:
+      type: object
+      description: 車手自己在最佳分段那一圈的做法，作為下一節的目標
+      required: [brake_point_m, min_speed_kmh, exit_speed_kmh]
+      properties:
+        brake_point_m:
+          type: number
+          minimum: 0
+          description: 煞車點，從起終點線沿賽道計算的距離（公尺）
+        min_speed_kmh:
+          type: number
+          minimum: 0
+        exit_speed_kmh:
+          type: number
+          minimum: 0
+    ExcludedLap:
+      type: object
+      required: [lap_number, reason]
+      properties:
+        lap_number:
+          type: integer
+          minimum: 0
+        reason:
+          type: string
+          enum: [OUT_LAP, IN_LAP, INVALID_TIME, INCOMPLETE_DATA, TOO_SLOW]
+          description: 判定條件見 BR-01、BR-02
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum:
+            - INVALID_FILE
+            - INVALID_TELEMETRY
+            - INVALID_PARAMETER
+            - SESSION_ALREADY_EXISTS
+            - SESSION_NOT_FOUND
+            - BRIEFING_UNAVAILABLE
+        message:
+          type: string
+          description: 給使用者看的說明

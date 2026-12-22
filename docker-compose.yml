@@ -1,0 +1,24 @@
+services:
+  telemetry-api:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: karting-telemetry-api
+    restart: unless-stopped
+    volumes:
+      - ./data:/app/data
+    environment:
+      - PYTHONUNBUFFERED=1
+    expose:
+      - "8000"
+
+  telemetry-web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    container_name: karting-telemetry-web
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8090}:80"
+    depends_on:
+      - telemetry-api
