@@ -8,7 +8,7 @@ info:
 
     - 需求與業務規則（FR／BR）：01-requirements.md
     - API 設計理由：02-api-design.md
-    - 範例皆為模擬資料。
+    - 正常範例取自 2026-10-24 TKS 賽道的實際分段秒數與目標值（不含 GPS 與心率）；low_confidence 範例為模擬資料。
 servers:
   - url: http://localhost:8090/api/v1
     description: 本機（規劃中）
@@ -46,12 +46,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/SessionSummary'
               example:
-                session_id: stint_demo_001
-                track_id: demo_track
-                started_at: '2026-01-10T06:30:00Z'
-                total_lap_count: 7
-                usable_lap_count: 4
-                best_lap_time_s: 42.8
+                session_id: stint_1792826729431
+                track_id: tks_kaohsiung
+                started_at: '2026-10-24T07:25:29Z'
+                total_lap_count: 12
+                usable_lap_count: 9
+                best_lap_time_s: 43.395
         '400':
           description: 缺少檔案、gzip 損壞或內容不是 JSON
           content:
@@ -94,12 +94,12 @@ paths:
                 $ref: '#/components/schemas/SessionList'
               example:
                 items:
-                  - session_id: stint_demo_001
-                    track_id: demo_track
-                    started_at: '2026-01-10T06:30:00Z'
-                    total_lap_count: 7
-                    usable_lap_count: 4
-                    best_lap_time_s: 42.8
+                  - session_id: stint_1792826729431
+                    track_id: tks_kaohsiung
+                    started_at: '2026-10-24T07:25:29Z'
+                    total_lap_count: 12
+                    usable_lap_count: 9
+                    best_lap_time_s: 43.395
         '422':
           $ref: '#/components/responses/InvalidParameter'
   /sessions/{session_id}/briefing:
@@ -118,23 +118,23 @@ paths:
                 $ref: '#/components/schemas/Briefing'
               examples:
                 normal:
-                  summary: 4 圈可用
+                  summary: 實際紀錄，9 圈可用
                   value:
-                    session_id: stint_demo_001
-                    track_id: demo_track
+                    session_id: stint_1792826729431
+                    track_id: tks_kaohsiung
                     confidence: normal
-                    usable_lap_count: 4
-                    best_lap_number: 3
-                    best_lap_time_s: 42.8
-                    theoretical_best_s: 42.3
-                    gap_to_theoretical_s: 0.5
+                    usable_lap_count: 9
+                    best_lap_number: 9
+                    best_lap_time_s: 43.395
+                    theoretical_best_s: 41.761
+                    gap_to_theoretical_s: 1.634
                     focus_corners:
                       - rank: 1
                         corner_id: T3
                         direction: right
-                        median_loss_s: 0.45
-                        typical_time_s: 9.05
-                        best_time_s: 8.6
+                        median_loss_s: 0.509
+                        typical_time_s: 9.173
+                        best_time_s: 8.664
                         best_lap_number: 4
                         target:
                           brake_point_m: 174
@@ -143,34 +143,34 @@ paths:
                       - rank: 2
                         corner_id: T2
                         direction: left
-                        median_loss_s: 0.35
-                        typical_time_s: 12.75
-                        best_time_s: 12.4
-                        best_lap_number: 3
+                        median_loss_s: 0.424
+                        typical_time_s: 6.098
+                        best_time_s: 5.674
+                        best_lap_number: 9
                         target:
                           brake_point_m: 114
                           min_speed_kmh: 32.6
                           exit_speed_kmh: 43.3
                       - rank: 3
-                        corner_id: T4
+                        corner_id: T8
                         direction: left
-                        median_loss_s: 0.15
-                        typical_time_s: 11.35
-                        best_time_s: 11.2
-                        best_lap_number: 5
+                        median_loss_s: 0.343
+                        typical_time_s: 3.753
+                        best_time_s: 3.41
+                        best_lap_number: 6
                         target:
-                          brake_point_m: 302
-                          min_speed_kmh: 46.1
-                          exit_speed_kmh: 48.9
+                          brake_point_m: 460
+                          min_speed_kmh: 44.8
+                          exit_speed_kmh: 50.9
                     excluded_laps:
                       - lap_number: 0
                         reason: OUT_LAP
                       - lap_number: 1
                         reason: TOO_SLOW
-                      - lap_number: 6
+                      - lap_number: 11
                         reason: IN_LAP
                 low_confidence:
-                  summary: 只有 1 圈可用，照給但標記低可信度
+                  summary: 模擬資料，只有 1 圈可用，照給但標記低可信度
                   value:
                     session_id: stint_demo_002
                     track_id: demo_track

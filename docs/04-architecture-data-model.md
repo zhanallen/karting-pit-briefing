@@ -38,7 +38,7 @@ sequenceDiagram
     participant B as BriefingService
     participant S as SessionRepository
     participant T as TrackRepository
-    C->>R: GET /sessions/stint_demo_001/briefing
+    C->>R: GET /sessions/stint_1792826729431/briefing
     R->>R: 檢查 session_id 格式（不符 → 422）
     R->>B: get_briefing(session_id)
     B->>S: find_session(session_id)
@@ -108,7 +108,7 @@ erDiagram
 |---|---|---|---|---|
 | FR-03 優先改善的彎 | `GET /sessions/{session_id}/briefing` | `Briefing` → `FocusCorner` → `CornerTarget` | `SessionRouter` → `BriefingService` → `SessionRepository` | `CornerTime`、`Lap` |
 
-以範例中的 T3 為例：4 圈可用圈的 `CornerTime.segment_time_s`（9.10、9.00、8.60、9.20）→ `BriefingService` 算出中位數 9.05、最佳 8.60 → `FocusCorner.median_loss_s` = 0.45，`rank` = 1 → `target` 取自第 4 圈的 `CornerTime`。
+以範例中的 T3 為例：9 圈可用圈的 `CornerTime.segment_time_s`（9.219、9.173、8.664、8.731、8.960、8.925、9.234、9.195、9.209）→ `BriefingService` 算出中位數 9.173、最佳 8.664 → `FocusCorner.median_loss_s` = 0.509，`rank` = 1 → `target` 取自第 4 圈的 `CornerTime`。
 
 **其他需求**
 
